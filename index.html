@@ -52,14 +52,17 @@ footer{color:#536960;border-top:1px solid #bfc9c0;padding-top:12px}
     </div>
     <div class="row"><label for="done">已下载</label><b id="percent">0%</b></div>
     <input type="range" id="done" min="0" max="100" value="0">
+    <div class="row"><label for="minutes">希望几分钟内下完？</label>
+      <input id="minutes" type="number" min="0" step="any" inputmode="decimal" placeholder="选填" style="width:110px;border:1px solid #bdccc5;border-radius:10px"></div>
     <article aria-live="polite" aria-atomic="true">
+      <div id="goal" style="color:#d7ff95;margin-bottom:8px"></div>
       <small>预计剩余时间</small>
       <output id="eta" for="size unit speed rate done"></output>
       <div id="detail"></div>
     </article>
   </section>
   <aside>测速网站通常显示 Mbps，下载软件常用 MB/s。100 Mbps 相当于 12.5 MB/s。结果按匀速估算，实际时间会随网络变化。</aside>
-  <footer><span>本地计算 · 不上传数据</span><span>v1.0.0</span></footer>
+  <footer><span>本地计算 · 不上传数据</span><span>v1.1.0</span></footer>
 </main>
 <script>
 const sizes = {MB:1e6, GB:1e9, TB:1e12, MiB:2**20, GiB:2**30};
@@ -85,7 +88,17 @@ function duration(seconds) {
   return parts.join(' ');
 }
 const byId = id => document.getElementById(id);
+function target(left, unit, minutes, seconds) {
+  if (!left || !minutes) return '';
+  const n = Number(minutes);
+  if (!Number.isFinite(n) || n <= 0) return '目标分钟数须大于 0';
+  const required = left * sizes[unit] / rates.Mbps / 60 / n;
+  if (!Number.isFinite(required) || required <= 0) return '目标时间超出范围';
+  const label = required < 0.01 ? '低于 0.01' : '约 ' + Number(required.toPrecision(4));
+  return '所需速度' + label + ' Mbps · ' + (seconds <= n * 60 ? '预计能按时完成' : '当前速度不足');
+}
 function render() {
+  byId('goal').textContent = '';
   const done = Number(byId('done').value);
   const unit = byId('unit').value;
   const speed = Number(byId('speed').value);
@@ -94,6 +107,7 @@ function render() {
   try {
     const result = estimate(Number(byId('size').value), unit, speed, rate, done);
     byId('eta').textContent = duration(result.seconds);
+    byId('goal').textContent = target(result.left, unit, byId('minutes').value, result.left * sizes[unit] / (speed * rates[rate]));
     const mbps = speed * rates[rate] / 1e6;
     byId('detail').textContent = result.seconds
       ? '剩余 ' + Number(result.left.toPrecision(5)) + ' ' + unit + ' · ' + Number(mbps.toPrecision(5)) + ' MB/s'

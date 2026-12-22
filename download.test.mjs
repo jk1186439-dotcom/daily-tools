@@ -53,3 +53,21 @@ test('input updates and invalidation', ()=>{
   sandbox.document.input();
   assert.equal(elements.eta.textContent,'下载完成');
 });
+test('target rates and boundaries', ()=>{
+  assert.match(sandbox.target(1,'GB','1',60), /133.3 Mbps · 预计能/);
+  assert.match(sandbox.target(1,'GiB','1',60.1), /143.2 Mbps · 当前速度不足/);
+  assert.match(sandbox.target(1,'MB','0',10), /大于 0/);
+  assert.equal(sandbox.target(0,'GB','5',0),'');
+  assert.equal(sandbox.target(2,'GB','',100),'');
+});
+test('progress changes feasibility and invalid inputs clear it', ()=>{
+  for(const [id,value] of Object.entries({size:'6',unit:'GB',speed:'100',rate:'Mbps',done:'0',minutes:'4'})) elements[id].value=value;
+  sandbox.document.input();
+  assert.match(elements.goal.textContent,/200 Mbps · 当前速度不足/);
+  elements.done.value='50';
+  sandbox.document.input();
+  assert.match(elements.goal.textContent,/100 Mbps · 预计能/);
+  elements.speed.value='';
+  sandbox.document.input();
+  assert.equal(elements.goal.textContent,'');
+});
