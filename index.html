@@ -56,24 +56,31 @@ footer{color:#536960;border-top:1px solid #bfc9c0;padding-top:12px}
       <input id="minutes" type="number" min="0" step="any" inputmode="decimal" placeholder="选填" style="width:110px;border:1px solid #bdccc5;border-radius:10px"></div>
     <article aria-live="polite" aria-atomic="true">
       <div id="goal" style="color:#d7ff95;margin-bottom:8px"></div>
+      <div id="budget" style="margin-bottom:8px"></div>
       <small>预计剩余时间</small>
       <output id="eta" for="size unit speed rate done"></output>
       <div id="detail"></div>
     </article>
   </section>
   <aside>测速网站通常显示 Mbps，下载软件常用 MB/s。100 Mbps 相当于 12.5 MB/s。结果按匀速估算，实际时间会随网络变化。</aside>
-  <footer><span>本地计算 · 不上传数据</span><span>v1.1.0</span></footer>
+  <footer><span>本地计算 · 不上传数据</span><span>v1.2.0</span></footer>
 </main>
 <script>
 const sizes = {MB:1e6, GB:1e9, TB:1e12, MiB:2**20, GiB:2**30};
 const rates = {Mbps:1e6/8, 'MB/s':1e6, 'KB/s':1e3, Gbps:1e9/8, 'MiB/s':2**20};
+function nearlyEqual(a,b) {
+  return Number.isFinite(a) && Number.isFinite(b) &&
+    Math.abs(a-b) <= Number.EPSILON * Math.max(Math.abs(a),Math.abs(b)) * 4;
+}
 function estimate(size, unit, speed, rate, done) {
   if (!Number.isFinite(size) || size <= 0) throw Error('请输入大于 0 的文件大小');
   if (!Number.isFinite(done) || done < 0 || done > 100) throw Error('进度应在 0% 到 100% 之间');
   if (done === 100) return {seconds:0, left:0};
   if (!Number.isFinite(speed) || speed <= 0) throw Error('请输入大于 0 的下载速度');
   const left = size * (100 - done) / 100;
-  const seconds = Math.ceil(left * sizes[unit] / (speed * rates[rate]));
+  const raw = left * sizes[unit] / (speed * rates[rate]);
+  const nearest = Math.round(raw);
+  const seconds = nearest > 0 && nearlyEqual(raw,nearest) ? nearest : Math.ceil(raw);
   if (!Number.isSafeInteger(seconds) || seconds < 1) throw Error('输入超出计算范围');
   return {seconds, left};
 }
@@ -95,9 +102,22 @@ function target(left, unit, minutes, seconds) {
   const required = left * sizes[unit] / rates.Mbps / 60 / n;
   if (!Number.isFinite(required) || required <= 0) return '目标时间超出范围';
   const label = required < 0.01 ? '低于 0.01' : '约 ' + Number(required.toPrecision(4));
-  return '所需速度' + label + ' Mbps · ' + (seconds <= n * 60 ? '预计能按时完成' : '当前速度不足');
+  return '所需速度' + label + ' Mbps · ' + (seconds <= n * 60 || nearlyEqual(seconds,n * 60) ? '预计能按时完成' : '当前速度不足');
+}
+function budget(left,unit,speed,rate,minutes) {
+  const n = Number(minutes);
+  if (!left || !Number.isFinite(n) || n <= 0) return '';
+  const capacity = speed * rates[rate] * 60 * n / sizes[unit];
+  if (!Number.isFinite(capacity) || capacity <= 0) return '可下载量超出计算范围';
+  const format = value => Number(value.toPrecision(5)) + ' ' + unit;
+  const delta = capacity - left;
+  const status = nearlyEqual(capacity,left)
+    ? '刚好下完'
+    : delta > 0 ? '余量约 ' + format(delta) : '还差约 ' + format(-delta);
+  return '目标时间内可下载约 ' + format(capacity) + ' · ' + status;
 }
 function render() {
+  byId('budget').textContent = '';
   byId('goal').textContent = '';
   const done = Number(byId('done').value);
   const unit = byId('unit').value;
@@ -108,6 +128,7 @@ function render() {
     const result = estimate(Number(byId('size').value), unit, speed, rate, done);
     byId('eta').textContent = duration(result.seconds);
     byId('goal').textContent = target(result.left, unit, byId('minutes').value, result.left * sizes[unit] / (speed * rates[rate]));
+    byId('budget').textContent = budget(result.left, unit, speed, rate, byId('minutes').value);
     const mbps = speed * rates[rate] / 1e6;
     byId('detail').textContent = result.seconds
       ? '剩余 ' + Number(result.left.toPrecision(5)) + ' ' + unit + ' · ' + Number(mbps.toPrecision(5)) + ' MB/s'

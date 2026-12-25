@@ -6,7 +6,9 @@
 
 下载 [index.html](./index.html) 后用浏览器打开。输入文件总大小、当前下载速度和已下载的百分比，结果会随输入更新。无需联网，也不会发起测速。
 
-在「希望几分钟内下完？」中填写大于 0 的分钟数，可用小数。留空或进度达到 100% 时不显示目标速度。文件为 6 GB、进度为 50%、目标为 4 分钟时，100 Mbps 刚好够用，99 Mbps 则不足。
+在「希望几分钟内下完？」中填写大于 0 的分钟数，可用小数。页面会估算所需平均速度、目标时间内可下载的数据量，以及与剩余文件大小相比还差多少或富余多少。留空或下载完成时隐藏这些估算。
+
+例如，6 GB 的文件已下载一半，剩余 4 分钟。100 Mbps 刚好能下完。降到 99 Mbps 时，4 分钟可下载约 2.97 GB，还差 0.03 GB。如果进度为 75%，同样的速度和时间则富余 1.47 GB。余量按当前速度估算，单位与所选文件大小单位一致。
 
 | 文件大小 | 下载速度 | 已下载 | 预计剩余 |
 | --- | --- | --- | --- |
@@ -16,13 +18,19 @@
 
 小写 b 表示位，大写 B 表示字节。1 MB = 1,000,000 字节，1 MiB = 1,048,576 字节。按当前速度匀速计算，非整秒向上取整。网络波动和服务器限速会改变实际耗时。
 
+是否按时完成按未取整的耗时判断。例如，1.8 MB 按 1 MB/s 下载恰好需要 0.03 分钟。页面显示 2 秒，仍会提示可以按时完成。
+
 ## Download time calculator
 
 Download [index.html](./index.html) and open it in a browser. Enter total size, choose the speed unit, and move the progress slider. The page runs offline, sends no data and does not measure your connection.
 
 At a constant 100 Mbps, 5 GB takes 6 minutes 40 seconds. At 100 MB/s the same file takes 50 seconds. Estimates round up to the next second. Decimal and binary units are supported. Network fluctuations and server limits can change the actual time.
 
-Enter a positive number of minutes, including fractions, in the optional deadline field. The target disappears when the field is empty or the download reaches 100%. With 3 GB left and four minutes to go, 100 Mbps is sufficient and 99 Mbps falls short.
+The deadline check uses the unrounded duration. For example, 1.8 MB at 1 MB/s takes exactly 0.03 minutes. The display rounds up to 2 seconds, but the download still meets that deadline.
+
+Enter a positive number of minutes, including fractions, in the optional deadline field. The calculator shows the required speed, how much data you can transfer in that time, and any shortfall or surplus in the selected file size unit. These estimates disappear when the field is empty or the download reaches 100%.
+
+For a 6 GB file at 50% progress with four minutes left, 100 Mbps is just enough. At 99 Mbps you can transfer about 2.97 GB, leaving a 0.03 GB shortfall. At 75% progress, the same speed and time give you 1.47 GB to spare.
 
 ## 测试 · Tests
 
@@ -35,6 +43,10 @@ node --test download.test.mjs
 ```
 
 ## 更新 · Changes
+
+**v1.2.0**　新增目标时间内可下载量估算，随速度、进度和时间变化显示缺口或余量。修复小数输入导致的临界误判和多算一秒的问题。4.03 MB 按 10 KB/s 下载需要 403 秒。
+
+Added an estimate of how much data can be transferred before the deadline. The shortfall or surplus updates as speed, progress or time changes. Fixed rounding errors near deadlines and whole seconds. A 4.03 MB download at 10 KB/s now correctly takes 403 seconds.
 
 **v1.1.0**　填写目标分钟数，查看剩余数据需要的平均速度及预计能否按时完成。6 GB 文件已下载一半，希望在 4 分钟内下载完，需平均 100 Mbps。留空即可只看剩余时间。
 

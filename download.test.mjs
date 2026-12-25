@@ -71,3 +71,35 @@ test('progress changes feasibility and invalid inputs clear it', ()=>{
   sandbox.document.input();
   assert.equal(elements.goal.textContent,'');
 });
+
+test('deadline byte budget and surplus', ()=>{
+  assert.match(sandbox.budget(3,'GB',100,'Mbps',4), /3 GB · 刚好下完/);
+  assert.match(sandbox.budget(3,'GB',99,'Mbps',4), /2.97 GB · 还差约 0.03 GB/);
+  assert.match(sandbox.budget(1,'GiB',2,'MiB/s',10), /余量约 0.17188 GiB/);
+  assert.match(sandbox.budget(12,'MB',500,'KB/s',0.5), /15 MB · 余量约 3 MB/);
+});
+test('deadline budget rejects invalid or missing values', ()=>{
+  for(const m of ['',0,-3,Infinity,'bad']) assert.equal(sandbox.budget(1,'GB',1,'Mbps',m),'');
+  assert.equal(sandbox.budget(0,'GB',1,'Mbps',2),'');
+  assert.match(sandbox.budget(2,'MB',1,'Gbps',1e308),/超出/);
+});
+test('changing progress and clearing speed update budget', ()=>{
+  for(const [id,value] of Object.entries({size:'6',unit:'GB',speed:'100',rate:'Mbps',done:'0',minutes:'4'})) elements[id].value=value;
+  sandbox.document.input();
+  assert.match(elements.budget.textContent,/还差约 3 GB/);
+  elements.done.value='75'; sandbox.document.input();
+  assert.match(elements.budget.textContent,/余量约 1.5 GB/);
+  elements.speed.value=''; sandbox.document.input();
+  assert.equal(elements.budget.textContent,'');
+});
+
+test('decimal deadlines agree with the capacity estimate', ()=>{
+  assert.match(sandbox.target(1.8,'MB','0.03',1.8), /预计能按时完成/);
+  assert.match(sandbox.budget(1.8,'MB',1,'MB/s','0.03'), /刚好下完/);
+  assert.match(sandbox.target(1.800001,'MB','0.03',1.800001), /当前速度不足/);
+});
+test('decimal sizes round up only for real partial seconds', ()=>{
+  assert.equal(estimate(4.03,'MB',10,'KB/s',0).seconds,403);
+  assert.equal(estimate(4.030001,'MB',10,'KB/s',0).seconds,404);
+  assert.equal(estimate(1e-12,'MB',10,'KB/s',0).seconds,1);
+});
