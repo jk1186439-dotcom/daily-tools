@@ -54,7 +54,10 @@ footer{color:#536960;border-top:1px solid #bfc9c0;padding-top:12px}
     <input type="range" id="done" min="0" max="100" value="0">
     <div class="row"><label for="minutes">希望几分钟内下完？</label>
       <input id="minutes" type="number" min="0" step="any" inputmode="decimal" placeholder="选填" style="width:110px;border:1px solid #bdccc5;border-radius:10px"></div>
+    <div class="row"><label for="quota">可用流量（GB）</label>
+      <input id="quota" type="number" min="0" step="any" inputmode="decimal" placeholder="选填" style="width:110px;border:1px solid #bdccc5;border-radius:10px"></div>
     <article aria-live="polite" aria-atomic="true">
+      <div id="coverage" style="color:#d7ff95"></div>
       <div id="goal" style="color:#d7ff95;margin-bottom:8px"></div>
       <div id="budget" style="margin-bottom:8px"></div>
       <small>预计剩余时间</small>
@@ -62,8 +65,8 @@ footer{color:#536960;border-top:1px solid #bfc9c0;padding-top:12px}
       <div id="detail"></div>
     </article>
   </section>
-  <aside>测速网站通常显示 Mbps，下载软件常用 MB/s。100 Mbps 相当于 12.5 MB/s。结果按匀速估算，实际时间会随网络变化。</aside>
-  <footer><span>本地计算 · 不上传数据</span><span>v1.2.0</span></footer>
+  <aside>流量按剩余文件大小估算，不含协议开销、重传或其他应用消耗。测速网站通常显示 Mbps，下载软件常用 MB/s。100 Mbps 相当于 12.5 MB/s。结果按匀速估算，实际时间会随网络变化。</aside>
+  <footer><span>本地计算 · 不上传数据</span><span>v1.3.0</span></footer>
 </main>
 <script>
 const sizes = {MB:1e6, GB:1e9, TB:1e12, MiB:2**20, GiB:2**30};
@@ -116,11 +119,24 @@ function budget(left,unit,speed,rate,minutes) {
     : delta > 0 ? '余量约 ' + format(delta) : '还差约 ' + format(-delta);
   return '目标时间内可下载约 ' + format(capacity) + ' · ' + status;
 }
+function coverage(size, unit, done, input) {
+  if (input == null || input === '' || done === 100) return '';
+  const quota = Number(input);
+  if (!Number.isFinite(quota) || quota < 0) return '可用流量应为非负数';
+  if (!Number.isFinite(size) || size <= 0 || done < 0 || done >= 100) return '';
+  const need = size * ((100 - done) / 100) * (sizes[unit] / sizes.GB);
+  if (!Number.isFinite(need) || need <= 0) return '';
+  if (nearlyEqual(need, quota)) return '流量刚好够文件本身，建议预留余量';
+  const gap = Math.abs(quota - need);
+  const amount = gap < 0.01 ? Number((gap * 1000).toPrecision(5)) + ' MB' : Number(gap.toPrecision(5)) + ' GB';
+  return (quota < need ? '流量还差约 ' : '下载后预计剩余流量约 ') + amount;
+}
 function render() {
   byId('budget').textContent = '';
   byId('goal').textContent = '';
   const done = Number(byId('done').value);
   const unit = byId('unit').value;
+  byId('coverage').textContent = coverage(Number(byId('size').value), unit, done, byId('quota').value);
   const speed = Number(byId('speed').value);
   const rate = byId('rate').value;
   byId('percent').textContent = done + '%';

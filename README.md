@@ -20,6 +20,12 @@
 
 是否按时完成按未取整的耗时判断。例如，1.8 MB 按 1 MB/s 下载恰好需要 0.03 分钟。页面显示 2 秒，仍会提示可以按时完成。
 
+### 手机流量够用吗？
+
+在「可用流量（GB）」中填写套餐剩余额度，可填 0。无需输入网速。6 GB 文件已下载 75% 时，还需传输 1.5 GB。若可用流量为 3 GB，下载后预计还剩 1.5 GB。清空额度或下载完成后，估算自动隐藏。
+
+额度按十进制 GB 计算，文件大小可选 GiB。结果仅计文件本身，请为协议开销、重传及其他应用预留流量。
+
 ## Download time calculator
 
 Download [index.html](./index.html) and open it in a browser. Enter total size, choose the speed unit, and move the progress slider. The page runs offline, sends no data and does not measure your connection.
@@ -32,6 +38,12 @@ Enter a positive number of minutes, including fractions, in the optional deadlin
 
 For a 6 GB file at 50% progress with four minutes left, 100 Mbps is just enough. At 99 Mbps you can transfer about 2.97 GB, leaving a 0.03 GB shortfall. At 75% progress, the same speed and time give you 1.47 GB to spare.
 
+### Will my mobile data last?
+
+Enter the remaining data allowance in decimal GB, including zero. No speed input is needed. With 75% of a 6 GB file downloaded, a 3 GB allowance leaves about 1.5 GB to spare. Clear the field or set progress to 100% to hide the estimate.
+
+File sizes in GiB are converted automatically. Allow extra data for protocol overhead, retransmissions and other apps.
+
 ## 测试 · Tests
 
 在仓库根目录运行以下命令。测试需要 Node.js 20 或更新版本，无需安装依赖。
@@ -43,6 +55,10 @@ node --test download.test.mjs
 ```
 
 ## 更新 · Changes
+
+**v1.3.0**　新增可用流量估算，显示下载后的余额或缺口。小于 0.01 GB 的差额用 MB 显示。
+
+Added an optional mobile data check. Surpluses and shortfalls below 0.01 GB are shown in MB.
 
 **v1.2.0**　新增目标时间内可下载量估算，随速度、进度和时间变化显示缺口或余量。修复小数输入导致的临界误判和多算一秒的问题。4.03 MB 按 10 KB/s 下载需要 403 秒。
 

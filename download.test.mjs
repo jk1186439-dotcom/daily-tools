@@ -103,3 +103,27 @@ test('decimal sizes round up only for real partial seconds', ()=>{
   assert.equal(estimate(4.030001,'MB',10,'KB/s',0).seconds,404);
   assert.equal(estimate(1e-12,'MB',10,'KB/s',0).seconds,1);
 });
+
+test('quota comparison converts binary units and small shortfalls', ()=>{
+  const q = sandbox.coverage;
+  assert.match(q(1,'GiB',0,'1'),/还差约 0.073742 GB/);
+  assert.match(q(1001,'MB',0,'1'),/还差约 1 MB/);
+  assert.match(q(6,'GB',50,'3'),/刚好/);
+  assert.match(q(6,'GB',75,'3'),/剩余流量约 1.5 GB/);
+});
+test('empty, invalid, zero quota and completed download', ()=>{
+  const q = sandbox.coverage;
+  assert.equal(q(1,'GB',0,''),'');
+  for(const v of [-1,'bad',Infinity]) assert.match(q(1,'GB',0,v),/非负数/);
+  assert.match(q(1,'GB',0,'0'),/还差约 1 GB/);
+  assert.equal(q(1,'GB',100,'0'),'');
+  assert.equal(q(0,'GB',0,'2'),'');
+});
+test('quota works without a speed, clears when size is removed', ()=>{
+  for(const [id,value] of Object.entries({size:'6',unit:'GB',speed:'',rate:'Mbps',done:'50',quota:'2'})) elements[id].value=value;
+  sandbox.document.input();
+  assert.match(elements.coverage.textContent,/还差约 1 GB/);
+  assert.equal(elements.eta.textContent,'等待输入');
+  elements.size.value=''; sandbox.document.input();
+  assert.equal(elements.coverage.textContent,'');
+});
