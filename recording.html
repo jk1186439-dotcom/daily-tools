@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>视频能录多久？ · 随手工具箱</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f1f4ef;color:#163831;font:16px/1.6 system-ui,"Microsoft YaHei",sans-serif}
+main{width:min(630px,94%);margin:5vh auto;padding:clamp(16px,4vw,36px);background:#fff;border-radius:24px;box-shadow:0 12px 50px #193a3210}
+header,.row,footer{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header,footer,aside{font-size:13px;color:#536e64}
+header b{color:#12654e;letter-spacing:2px}
+h1{margin:18px 0 4px;font-size:clamp(27px,6vw,38px)}
+p{margin:0;color:#536e64;font-size:14px}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:22px 0}
+label{display:block;font-weight:600;font-size:14px;min-width:0}
+input,select{font:inherit;font-size:17px;color:inherit;background:#f6f9f6;border:1px solid #ccdad1;border-radius:11px;padding:11px;width:100%;margin-top:5px;min-width:0}
+input:focus,select:focus,button:focus-visible{outline:3px solid #399571}
+section{background:#103f35;color:#fff;padding:22px;border-radius:17px;overflow-wrap:anywhere}
+output{display:block;font-weight:700;font-size:clamp(25px,6vw,40px);color:#d7ff95;margin:8px 0}
+#detail{font-size:14px}
+.track{display:flex;height:9px;background:#92a8a1;border-radius:8px;overflow:hidden;margin:12px 0}
+#used{background:#d7ff95}
+[hidden]{display:none}
+aside{margin:18px 0}
+button{font:inherit;border:1px solid #bed2c6;border-radius:9px;background:white;color:#135d49;padding:8px 13px;cursor:pointer}
+@media(max-width:420px){main{margin:12px auto}.fields{gap:12px 8px}section{padding:16px}}
+</style>
+</head>
+<body>
+<main>
+<header><b>随手工具箱　02</b><span>离线计算</span></header>
+<h1>视频能录多久？</h1>
+<p>给手机留出备用空间，再估算剩下的空间能拍多长时间。</p>
+<div class="fields">
+<label>可用空间<input id="free" inputmode="decimal" value="10" autocomplete="off"></label>
+<label>空间单位<select id="unit"><option>GB</option><option>GiB</option></select></label>
+<label>预留空间<input id="reserve" inputmode="decimal" value="1" placeholder="选填，默认 0" autocomplete="off"></label>
+<label>总码率（Mbps）<input id="rate" inputmode="decimal" value="20" autocomplete="off"></label>
+</div>
+<section aria-live="polite" aria-atomic="true">
+<span>预计可录时长</span>
+<output id="result" for="free unit reserve rate"></output>
+<div class="track" id="track" aria-hidden="true"><div id="used"></div></div>
+<div id="detail"></div>
+</section>
+<aside>可用和预留空间使用同一单位。请填写视频与音频合计的平均码率。结果向下取整到秒，可变码率、封装开销和设备限制会影响实际时长。输入最多保留 9 位小数。</aside>
+<footer><span>不读取媒体或设备存储</span><button type="button" id="reset">恢复示例</button></footer>
+</main>
+<script>
+const scale=1000000000n;
+function decimal(value,label){
+  const s=String(value).trim();
+  if(!s) throw Error('请填写'+label);
+  if(!/^(?:\d{1,12}(?:\.\d{0,9})?|\.\d{1,9})$/.test(s)) throw Error(label+'须为非负数，最多 12 位整数、9 位小数');
+  const [whole,part='']=s.split('.');
+  return BigInt(whole||'0')*scale+BigInt(part.padEnd(9,'0'));
+}
+function calculate(free,reserve,rate,unit){
+  const total=decimal(free,'可用空间');
+  const keep=decimal(String(reserve).trim()||'0','预留空间');
+  const speed=decimal(rate,'总码率');
+  if(!speed) throw Error('总码率必须大于 0');
+  if(keep>total) throw Error('预留空间不能超过可用空间');
+  if(!['GB','GiB'].includes(unit)) throw Error('请选择 GB 或 GiB');
+  const left=total-keep;
+  const bytes=unit==='GB'?1000000000n:1073741824n;
+  const seconds=left*bytes*8n/(speed*1000000n);
+  if(seconds>9007199254740991n) throw Error('时长超出计算范围');
+  const amount=String(left/scale)+('.'+String(left%scale).padStart(9,'0')).replace(/0+$/,'').replace(/\.$/,'');
+  return {seconds:Number(seconds),amount,share:total?Number(left*10000n/total)/100:0};
+}
+function duration(s){
+  if(!s)return '不足 1 秒';
+  return [[86400,'天'],[3600,'小时'],[60,'分'],[1,'秒']].map(([step,name])=>{
+    const n=Math.floor(s/step);s%=step;return n?n+' '+name:'';
+  }).filter(Boolean).join(' ');
+}
+const el=id=>document.getElementById(id);
+function render(){
+  el('track').hidden=true;
+  el('detail').textContent='';
+  try{
+    const unit=el('unit').value;
+    const r=calculate(el('free').value,el('reserve').value,el('rate').value,unit);
+    el('result').textContent=r.amount==='0'?'空间不足':duration(r.seconds);
+    el('used').style.width=r.share+'%';
+    el('track').hidden=false;
+    el('detail').textContent='可用于录制 '+r.amount+' '+unit+' · 占可用空间的 '+r.share+'%';
+  }catch(e){el('result').textContent=e.message}
+}
+el('reset').onclick=()=>{
+  for(const [id,v] of Object.entries({free:'10',reserve:'1',unit:'GB',rate:'20'}))el(id).value=v;
+  render();
+};
+document.addEventListener('input',render);
+render();
+</script>
+</body>
+</html>

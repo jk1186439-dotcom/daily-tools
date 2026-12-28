@@ -9,7 +9,10 @@ const sandbox = {document:{
   getElementById: id=>elements[id],
   addEventListener(event, callback) { if (event === 'input') this.input = callback; }
 }};
-runInNewContext(html.match(/<script>([\s\S]*?)<\/script>/)[1], sandbox);
+const calculator = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)]
+  .filter(([,script]) => script.includes('function estimate('));
+assert.equal(calculator.length,1);
+runInNewContext(calculator[0][1], sandbox);
 const {estimate, duration} = sandbox;
 
 for (const [size, unit, speed, rate, done, expected] of [

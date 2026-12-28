@@ -44,6 +44,18 @@ Enter the remaining data allowance in decimal GB, including zero. No speed input
 
 File sizes in GiB are converted automatically. Allow extra data for protocol overhead, retransmissions and other apps.
 
+## 02　视频能录多久？
+
+下载 [recording.html](./recording.html) 后用浏览器离线打开。填写可用空间、预留空间和音视频合计的平均码率（Mbps）。空间单位统一选 GB 或 GiB，预留留空按 0 计算。点击「恢复示例」可重置输入。
+
+例如，10 GB 可用空间预留 1 GB，按 20 Mbps 可录 1 小时。结果向下取整到秒。可变码率、封装开销及设备限制会影响实际时长。工具不会读取设备容量或媒体文件。
+
+## Recording time calculator
+
+Open [recording.html](./recording.html) offline. Enter free space and optional reserved space in the same unit (GB or GiB), then enter the combined average audio and video bitrate in Mbps. Leave the reserve blank for zero.
+
+With 10 GB free and 1 GB reserved, 20 Mbps gives one hour. Estimates round down to whole seconds. Variable bitrate, container overhead and device limits can change actual recording time. The page reads neither device storage nor media files.
+
 ## 测试 · Tests
 
 在仓库根目录运行以下命令。测试需要 Node.js 20 或更新版本，无需安装依赖。
@@ -51,10 +63,14 @@ File sizes in GiB are converted automatically. Allow extra data for protocol ove
 Run from the repository root with Node.js 20 or newer. No package installation is needed.
 
 ```sh
-node --test download.test.mjs
+node --test download.test.mjs recording.test.mjs
 ```
 
 ## 更新 · Changes
+
+**v1.4.0**　新增离线录像时长计算器，支持预留空间。下载工具的自动测试已适配多段页面脚本。
+
+Added an offline recording time calculator with a storage reserve. Updated the download tests to locate the calculator among multiple scripts.
 
 **v1.3.0**　新增可用流量估算，显示下载后的余额或缺口。小于 0.01 GB 的差额用 MB 显示。
 
